@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# agent-screen: agent-screen's command line, on agentic-screens instead of
+# BetterDisplay. Rules and skills written for agent-screen keep working:
+#
+#   agent-screen [--session <id>] up <url> | peek [on|off] | down | status |
+#                need <what> | wait-owner [timeout_s] | attach | detach |
+#                resume | selftest
+#
+# AGENT_SCREEN_SESSION is honoured as is. stdout is agent-screen's: `up`
+# prints session=, window_id=, tab_id=, url=; `down` prints nothing there
+# (agentic-screens' recording= and timeline= lines go to stderr instead).
+# Messages carry the "agent-screen:" prefix. Exit codes are the same
+# (0 ok, 1 failed, 2 usage, 3 unavailable, 4 busy, 5 wait-owner timed out),
+# and so are `status`'s lines. `selftest` runs agentic-screens' checks (one
+# ok/FAIL/SKIP line each) but exits with agent-screen's code for the first
+# failure (11 screen never appeared, 12 Safari automation denied, 13 no tab
+# in the bridge, 14 page not visible, 15 picture-in-picture blank, 16 not
+# found or captured, 1 anything else); 10 and 17 (BetterDisplay's CLI and
+# Pro licence) cannot happen.
+#
+# Finds agentic-screens at $AGENTIC_SCREENS_BIN, else on PATH, else in
+# /Applications or ~/Applications, else in this repository's dist/.
+# This shim is never installed over the BetterDisplay agent-screen; put it
+# on PATH yourself when you want the switch.
+set -uo pipefail
+
+find_bin() {
+  local here c
+  if [ -n "${AGENTIC_SCREENS_BIN:-}" ]; then printf '%s\n' "$AGENTIC_SCREENS_BIN"; return 0; fi
+  if c=$(command -v agentic-screens 2>/dev/null); then printf '%s\n' "$c"; return 0; fi
+  here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  for c in /Applications/AgenticScreens.app/Contents/MacOS/agentic-screens \
+           "$HOME/Applications/AgenticScreens.app/Contents/MacOS/agentic-screens" \
+           "$here/../dist/AgenticScreens.app/Contents/MacOS/agentic-screens"; do
+    [ -x "$c" ] && { printf '%s\n' "$c"; return 0; }
+  done
+  return 1
+}
+
+if ! BIN=$(find_bin) || [ ! -x "$BIN" ]; then
+  echo "agent-screen: unavailable: agentic-screens is not installed (scripts/build-app.sh, then put AgenticScreens.app in /Applications)" >&2
+  exit 3
+fi
+export AGENTIC_SCREENS_PROG=agent-screen
+
+# The command is the first argument that is not --session/--session=<id>.
+cmd="" skip=0
+for a in "$@"; do
+  if [ "$skip" = 1 ]; then skip=0; continue; fi
+  case "$a" in
+    --session) skip=1 ;;
+    --session=*) ;;
+    *) cmd=$a; break ;;
+  esac
+done
+
+case "$cmd" in
+  down) exec "$BIN" "$@" >&2 ;;
+  *) exec "$BIN" "$@" ;;
+esac
