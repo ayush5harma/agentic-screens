@@ -38,7 +38,7 @@ func out(_ line: String) {
 
 func now() -> Int { Int(Date().timeIntervalSince1970) }
 
-/// Settings read from the environment. Every knob is documented in the README.
+/// Settings read from the environment. Every knob is documented in docs/REFERENCE.md.
 enum Env {
     static var all: [String: String] { ProcessInfo.processInfo.environment }
 

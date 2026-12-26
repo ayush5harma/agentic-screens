@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Unit tests (AgenticScreensCore) and the app bundle. `agentic-screens
+  # selftest` is not run: it needs a logged-in desktop, Safari and Screen
+  # Recording, Accessibility and Automation grants.
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: oldest Swift 6 (Xcode 16.0, macOS 15)
+            runner: macos-15
+            xcode: /Applications/Xcode_16.0.app
+            universal: false
+          - name: current Xcode (macOS 26)
+            runner: macos-26
+            xcode: /Applications/Xcode.app
+            universal: true
+    env:
+      DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: swift --version
+      - name: Check shell scripts
+        run: bash -n scripts/build-app.sh scripts/agent-screen
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Build the app bundle (arm64, the default)
+        run: scripts/build-app.sh
+      - name: Run the built command line
+        run: dist/AgenticScreens.app/Contents/MacOS/agentic-screens help
+      # SwiftPM in Xcode 16.0 rejects the Swift 5 language mode setting when
+      # it builds two architectures at once.
+      - name: Build the app bundle (arm64 and x86_64)
+        if: matrix.universal
+        run: AGENTIC_SCREENS_UNIVERSAL=1 scripts/build-app.sh
