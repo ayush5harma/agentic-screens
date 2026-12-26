@@ -425,7 +425,17 @@ final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
             return "could not export the joined movie"
         }
         do {
-            try await export.export(to: url, as: .mp4)
+            if #available(macOS 15, *) {
+                try await export.export(to: url, as: .mp4)
+            } else {
+                // Xcode 16.0's SDK has no `export(to:as:)` below macOS 15.
+                export.outputURL = url
+                export.outputFileType = .mp4
+                await export.export()
+                guard export.status == .completed else {
+                    throw export.error ?? RecorderError.message("export ended with status \(export.status.rawValue)")
+                }
+            }
         } catch {
             return "joining \(playable.count) segments failed: \(Self.describe(error)); the segments stay in the session directory"
         }
