@@ -79,7 +79,7 @@ Build settings for `scripts/build-app.sh`:
 | Variable | Default | Meaning |
 |---|---|---|
 | `AGENTIC_SCREENS_CODESIGN_IDENTITY` | `-` (ad-hoc) | signing identity |
-| `AGENTIC_SCREENS_UNIVERSAL` | off | `1` builds arm64 and x86_64 |
+| `AGENTIC_SCREENS_UNIVERSAL` | off | `1` builds arm64 and x86_64; fails with Xcode 16.0 |
 | `AGENTIC_SCREENS_DIST` | `./dist` | output directory |
 
 ## Screens

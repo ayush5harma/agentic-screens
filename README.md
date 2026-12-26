@@ -23,8 +23,8 @@ AppleScript using the printed `window_id`, or with `tab_id` and the optional
   only.
 - Swift 6, from Xcode or the Command Line Tools.
 - Safari, already running when you call `up`.
-- Apple silicon. `AGENTIC_SCREENS_UNIVERSAL=1` also builds x86_64, which has
-  not been run on an Intel Mac.
+- Apple silicon. `AGENTIC_SCREENS_UNIVERSAL=1` also builds x86_64 (not with
+  Xcode 16.0); that slice has not been run on an Intel Mac.
 
 ### Privacy grants
 

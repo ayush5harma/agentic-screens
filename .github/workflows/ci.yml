@@ -27,9 +27,11 @@ jobs:
           - name: oldest Swift 6 (Xcode 16.0, macOS 15)
             runner: macos-15
             xcode: /Applications/Xcode_16.0.app
+            universal: false
           - name: current Xcode (macOS 26)
             runner: macos-26
             xcode: /Applications/Xcode.app
+            universal: true
     env:
       DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
     steps:
@@ -44,9 +46,12 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
-      - name: Build the app bundle (arm64 and x86_64)
-        run: AGENTIC_SCREENS_UNIVERSAL=1 scripts/build-app.sh
-      - name: Run the built command line
-        run: dist/AgenticScreens.app/Contents/MacOS/agentic-screens help
       - name: Build the app bundle (arm64, the default)
         run: scripts/build-app.sh
+      - name: Run the built command line
+        run: dist/AgenticScreens.app/Contents/MacOS/agentic-screens help
+      # SwiftPM in Xcode 16.0 rejects the Swift 5 language mode setting when
+      # it builds two architectures at once.
+      - name: Build the app bundle (arm64 and x86_64)
+        if: matrix.universal
+        run: AGENTIC_SCREENS_UNIVERSAL=1 scripts/build-app.sh
